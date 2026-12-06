@@ -1031,12 +1031,6 @@ final class Quest {
         return "";
     }
 
-    boolean screenCycle() throws Exception {
-        if (!adb.out("dumpsys power | grep -m1 mWakefulness= || true").contains("Awake")) return false;
-        adb.out("sh -c 'trap \"\" HUP; input keyevent 223; sleep 1; dumpsys power | grep -q mWakefulness=Awake && input keyevent 26; sleep 1; input keyevent 224; sleep 1; dumpsys power | grep -q mWakefulness=Awake || input keyevent 26' </dev/null >/dev/null 2>&1 &");
-        return true;
-    }
-
     void proximity(boolean keepAwake) throws Exception {
         adb.out("am broadcast -a com.oculus.vrpowermanager." + (keepAwake ? "prox_close" : "automation_disable"));
     }
