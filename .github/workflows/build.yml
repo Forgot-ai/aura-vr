@@ -35,9 +35,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_number }}.${{ github.run_attempt }}" Aura.apk \
-            --repo "${{ github.repository }}" \
-            --target "${{ github.sha }}" \
-            --title "Aura build ${{ github.run_number }}" \
-            --notes "Direct download: https://github.com/${{ github.repository }}/releases/latest/download/Aura.apk" \
-            --latest
+          V=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle)
+          if [ -z "$V" ]; then echo "::error::versionName not found in app/build.gradle"; exit 1; fi
+          if gh release view "v$V" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "v$V" Aura.apk --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "v$V" Aura.apk \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "(Beta) Aura $V" \
+              --notes "Direct download: https://github.com/${{ github.repository }}/releases/latest/download/Aura.apk" \
+              --latest
+          fi
