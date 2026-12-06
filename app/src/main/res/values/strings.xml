@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aura</string>
+    <string name="kiosk_service_label">Aura kiosk unlock</string>
+    <string name="kiosk_service_desc">Lets Aura notice the Volume Up unlock pattern while Kiosk Mode is on, and lets Aura see which app is open when you pick the Accessibility detection method. Aura does not read anything you type or see.</string>
+</resources>
