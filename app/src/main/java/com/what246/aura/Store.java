@@ -87,9 +87,6 @@ final class Store {
             def(sv, "keepAwake", true);
             if (!root.has("scripts")) root.put("scripts", new JSONArray());
             JSONObject r = ensure("record");
-            def(r, "method", "prop");
-            def(r, "startCmd", "setprop debug.oculus.enableVideoCapture 1");
-            def(r, "stopCmd", "setprop debug.oculus.enableVideoCapture 0");
             def(r, "shotCmd", "");
             JSONObject sec = ensure("secure");
             def(sec, "kioskArmed", false);

@@ -402,14 +402,6 @@ final class Bridge implements AuraService.EventSink, AdbManager.Listener {
             case "ovr.open":
                 adb.out("am start -a android.intent.action.VIEW -d omms://app");
                 return true;
-            case "record.start":
-                adb.out("touch " + REC_MARK + " || true");
-                return runRecordCmd("startCmd");
-            case "record.stop": {
-                JSONObject r = runRecordCmd("stopCmd");
-                r.put("files", findRecordings(a.optLong("since", 0)));
-                return r;
-            }
             case "capture.shot": {
                 int delay = Math.max(0, Math.min(30, a.optInt("delay", 0)));
                 if (delay > 0) Thread.sleep(delay * 1000L);
@@ -512,57 +504,6 @@ final class Bridge implements AuraService.EventSink, AdbManager.Listener {
         else if (!overlay) problem = "Aura needs permission to open apps from the background.";
         o.put("ready", problem.isEmpty());
         o.put("problem", problem);
-        return o;
-    }
-
-    private static final String REC_MARK = "/data/local/tmp/aura_rec_mark";
-
-    private JSONArray findRecordings(long since) throws Exception {
-        long mins = since > 0 ? Math.max(1, (System.currentTimeMillis() - since) / 60000 + 1) : 60;
-        String filter = "\\( -iname '*.mp4' -o -iname '*.m4v' -o -iname '*.mov' -o -iname '*.webm' -o -iname '*.mkv' \\)";
-        String when = "$( [ -f " + REC_MARK + " ] && echo '-newer " + REC_MARK + "' || echo '-mmin -" + mins + "' )";
-        String cmd = "find /sdcard/Oculus /sdcard/Movies /sdcard/DCIM /sdcard/Pictures -maxdepth 3 -type f " + filter + " " + when + " 2>/dev/null | while read -r f; do stat -c '%s|%n' \"$f\"; done";
-        Map<String, Long> last = new java.util.LinkedHashMap<>();
-        for (int i = 0; i < 12; i++) {
-            Map<String, Long> now = new java.util.LinkedHashMap<>();
-            for (String line : adb.out(cmd + " || true").split("\n")) {
-                int bar = line.indexOf('|');
-                if (bar <= 0) continue;
-                try {
-                    now.put(line.substring(bar + 1).trim(), Long.parseLong(line.substring(0, bar).trim()));
-                } catch (NumberFormatException ignored) {
-                }
-            }
-            boolean settled = !now.isEmpty() && now.equals(last);
-            for (long size : now.values()) if (size <= 0) settled = false;
-            last = now;
-            if (settled) break;
-            Thread.sleep(1000);
-        }
-        JSONArray out = new JSONArray();
-        List<String> paths = new ArrayList<>();
-        for (Map.Entry<String, Long> e : last.entrySet()) {
-            String path = e.getKey().startsWith("/sdcard/") ? Quest.SD + e.getKey().substring(7) : e.getKey();
-            paths.add(path);
-            JSONObject f = new JSONObject();
-            f.put("path", path);
-            f.put("size", e.getValue());
-            out.put(f);
-        }
-        if (!paths.isEmpty()) {
-            android.media.MediaScannerConnection.scanFile(app, paths.toArray(new String[0]), null, null);
-            for (String path : paths) adb.out("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d " + AdbManager.q("file://" + path) + " >/dev/null 2>&1 || true");
-        }
-        return out;
-    }
-
-    private JSONObject runRecordCmd(String key) throws Exception {
-        String cmd = store.obj("record").optString(key, "");
-        if (cmd.trim().isEmpty()) throw new IOException("No command set for this action");
-        AdbConnection.ShellResult r = adb.sh(cmd, 30000);
-        JSONObject o = new JSONObject();
-        o.put("code", r.exitCode);
-        o.put("out", r.output);
         return o;
     }
 

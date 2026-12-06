@@ -10,7 +10,7 @@ android {
         applicationId 'com.what246.aura'
         minSdk 29
         targetSdk 32
-        versionCode 6
+        versionCode 8
         versionName '1.0.2'
     }
 
