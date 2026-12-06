@@ -48,7 +48,8 @@
             android:windowSoftInputMode="adjustResize">
             <layout
                 android:defaultWidth="1024dp"
-                android:defaultHeight="640dp" />
+                android:defaultHeight="640dp"
+                android:minWidth="400dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

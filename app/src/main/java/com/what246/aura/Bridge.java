@@ -411,6 +411,8 @@ final class Bridge implements AuraService.EventSink, AdbManager.Listener {
                 if (delay > 0) Thread.sleep(delay * 1000L);
                 return quest.screenshot(store.str("record", "shotCmd", ""));
             }
+            case "system.screenCycle":
+                return quest.screenCycle();
             case "system.prox": {
                 boolean keep = a.getBoolean("keepAwake");
                 quest.proximity(keep);
