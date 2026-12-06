@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -20,6 +21,7 @@ import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Environment;
 import android.os.PowerManager;
 import android.os.Process;
@@ -1062,7 +1064,19 @@ final class Quest {
         app.startActivity(i);
     }
 
-    void openSettings(String which) {
+    void openSettings(String which) throws IOException {
+        if ("developer".equals(which)) {
+            Bundle args = new Bundle();
+            args.putString(":settings:fragment_args_key", "toggle_adb_wireless");
+            Intent dev = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                    .setPackage("com.android.settings")
+                    .putExtra(":settings:show_fragment_args", args);
+            Intent tile = new Intent("android.service.quicksettings.action.QS_TILE_PREFERENCES")
+                    .setPackage("com.android.settings")
+                    .putExtra(Intent.EXTRA_COMPONENT_NAME, new ComponentName("com.android.settings", "com.android.settings.development.qstile.DevelopmentTiles$WirelessDebugging"));
+            if (startAndroidSettings(dev) || startAndroidSettings(tile)) return;
+            throw new IOException("Couldn't open Developer options. Turn on Developer Mode in the Meta Horizon phone app, restart the headset, then try again.");
+        }
         String action;
         switch (which) {
             case "developer":
@@ -1101,6 +1115,19 @@ final class Quest {
             Intent fallback = new Intent(Settings.ACTION_SETTINGS);
             fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             app.startActivity(fallback);
+        }
+    }
+
+    private boolean startAndroidSettings(Intent i) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        ResolveInfo ri = app.getPackageManager().resolveActivity(i, 0);
+        ActivityInfo ai = ri == null ? null : ri.activityInfo;
+        if (ai == null || !"com.android.settings".equals(ai.packageName) || !ai.exported || ai.name.endsWith("DevelopmentSettingsDisabledActivity")) return false;
+        try {
+            app.startActivity(i);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
         }
     }
 
