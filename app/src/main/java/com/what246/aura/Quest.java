@@ -1152,7 +1152,8 @@ final class Quest {
             c.disconnect();
         }
         JSONObject rel = new JSONObject(body);
-        String tag = rel.optString("tag_name", "").replaceFirst("^[vV]", "");
+        java.util.regex.Matcher vm = java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+)+)\\s*$").matcher(rel.optString("name", "").trim());
+        String tag = vm.find() ? vm.group(1) : rel.optString("tag_name", "").replaceFirst("^[vV]", "");
         o.put("latest", tag);
         o.put("current", currentVersion);
         o.put("newer", compareVersions(tag, currentVersion) > 0);

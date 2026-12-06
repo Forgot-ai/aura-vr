@@ -37,10 +37,13 @@ jobs:
         run: |
           V=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle)
           if [ -z "$V" ]; then echo "::error::versionName not found in app/build.gradle"; exit 1; fi
-          if gh release view "v$V" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "v$V" Aura.apk --clobber --repo "${{ github.repository }}"
+          TAG=$(gh release list --repo "${{ github.repository }}" --limit 100 --json tagName,name --jq ".[] | select(.name | endswith(\" $V\")) | .tagName" | head -n 1)
+          if [ -n "$TAG" ]; then
+            gh release upload "$TAG" Aura.apk --clobber --repo "${{ github.repository }}"
           else
-            gh release create "v$V" Aura.apk \
+            TAG="v$V"
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then TAG="v$V-${{ github.run_number }}"; fi
+            gh release create "$TAG" Aura.apk \
               --repo "${{ github.repository }}" \
               --target "${{ github.sha }}" \
               --title "(Beta) Aura $V" \
