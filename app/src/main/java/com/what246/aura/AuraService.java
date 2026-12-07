@@ -326,8 +326,8 @@ public final class AuraService extends Service implements Store.Listener, AdbMan
             long dt = lastTick == 0 ? 0 : now - lastTick;
             lastTick = now;
             if (dt > 0 && dt <= 5000) {
-                String f = foreground;
-                if (!f.isEmpty() && countsAsPlay(f) && interactive()) stats.addPlay(f, dt, now);
+                String t = playTarget(foreground, now);
+                if (t != null && interactive()) stats.addPlay(t, dt, now);
             }
             if (now - lastSample >= Stats.SAMPLE_MS || now < lastSample) {
                 lastSample = now;
@@ -388,6 +388,37 @@ public final class AuraService extends Service implements Store.Listener, AdbMan
             }
         }
         return homeCache;
+    }
+
+    private String bgGame = "";
+    private boolean bgOpen = false;
+    private long bgChecked = 0;
+
+    private String playTarget(String f, long now) {
+        if (f.isEmpty()) return null;
+        if (countsAsPlay(f)) return f;
+        String g = lastApp;
+        if (g.isEmpty() || !(f.equals(getPackageName()) || systemScreen(f))) return null;
+        if (!g.equals(bgGame) || now - bgChecked >= 5000 || now < bgChecked) {
+            bgGame = g;
+            bgChecked = now;
+            bgOpen = stillOpen(g);
+        }
+        return bgOpen ? g : null;
+    }
+
+    private boolean systemScreen(String pkg) {
+        String p = pkg.toLowerCase(Locale.US);
+        return pkg.equals(home()) || p.startsWith("com.oculus.") || p.startsWith("com.meta.") || p.equals("com.android.systemui");
+    }
+
+    private boolean stillOpen(String pkg) {
+        try {
+            if (!adb.isConnected()) return false;
+            return adb.out("dumpsys activity activities | grep -m1 -F " + AdbManager.q(" " + pkg + "/") + " >/dev/null && echo open || echo closed").trim().equals("open");
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private boolean countsAsPlay(String pkg) {
